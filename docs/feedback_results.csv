@@ -1,0 +1,15 @@
+strategy,decisions,roc_auc,precision,recall
+random sample,0,0.94,0.786,0.529
+random sample,15,0.963,0.873,0.567
+random sample,30,0.979,0.912,0.654
+random sample,45,0.974,0.876,0.662
+random sample,60,0.978,0.892,0.725
+random sample,75,0.983,0.902,0.734
+random sample,90,0.988,0.92,0.796
+top-risk queue,0,0.94,0.786,0.529
+top-risk queue,15,0.945,0.801,0.579
+top-risk queue,30,0.962,0.857,0.675
+top-risk queue,45,0.982,0.921,0.742
+top-risk queue,60,0.992,0.972,0.838
+top-risk queue,75,0.995,0.974,0.904
+top-risk queue,90,0.998,0.982,0.904

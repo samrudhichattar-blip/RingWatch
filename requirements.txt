@@ -1,0 +1,15 @@
+pandas
+numpy
+scikit-learn
+networkx
+joblib
+psycopg2-binary
+matplotlib
+jupyter
+ipykernel
+fastapi
+uvicorn
+streamlit
+plotly
+requests
+tabulate

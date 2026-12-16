@@ -1,0 +1,7 @@
+# Minimal packages for Week 1 real-data inspection and graph exploration.
+# Install inside the project's activated .venv.
+pandas>=2.2.3
+numpy>=2.1.0
+networkx>=3.4
+scikit-learn>=1.6.1
+matplotlib>=3.9.2

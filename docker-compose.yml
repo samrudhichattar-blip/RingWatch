@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16
+    container_name: ringwatch-db
+    environment:
+      POSTGRES_DB: ringwatch
+      POSTGRES_USER: ringwatch
+      POSTGRES_PASSWORD: ringwatch
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+volumes:
+  pgdata:

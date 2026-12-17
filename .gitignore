@@ -15,8 +15,11 @@ env/
 !.env.example
 
 # Data files
+data/real_elliptic/models/
 data/real_elliptic/raw/
 data/real_elliptic/processed/
+data/real_elliptic/labeled_graph_features.csv
+data/real_elliptic/wallet_graph_features.csv
 
 # Local databases
 *.db

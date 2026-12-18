@@ -9,10 +9,19 @@ from pydantic import BaseModel
 
 from backend.db.conn import connect
 from backend.detection.run_detection import detect
+from backend.elliptic.risk_engine import investigate_wallet
+from backend.elliptic.service import (
+    get_community_detail,
+    get_model_analytics,
+    get_network_subgraph,
+    get_overview_summary,
+    list_communities,
+    search_wallets,
+)
 from backend.ml.feedback import history
 from backend.ml.retrain import retrain
 
-app = FastAPI(title="RingWatch", description="Fraud ring detection API")
+app = FastAPI(title="RingWatch", description="Graph-based fraud detection & wallet investigation API")
 
 
 def get_cur():
@@ -108,3 +117,104 @@ def model_retrain(threshold: float = Query(0.5, ge=0, le=1)):
     result = retrain()
     result["detection"] = detect(threshold)
     return result
+
+
+# ==================== ELLIPTIC++ INTELLIGENCE ENDPOINTS ====================
+
+
+@app.get("/elliptic/overview")
+def elliptic_overview():
+    """High-level KPIs, risk distribution, community stats, and top risk wallets."""
+    try:
+        return get_overview_summary()
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@app.get("/elliptic/wallets")
+def elliptic_wallets(
+    q: Optional[str] = Query(None, description="Address substring search"),
+    risk_category: Optional[Literal["HIGH", "MEDIUM", "LOW"]] = None,
+    community_id: Optional[int] = None,
+    dataset_class: Optional[int] = Query(None, ge=1, le=3),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+):
+    """Search and filter scored Elliptic++ wallets."""
+    try:
+        return search_wallets(
+            q=q,
+            risk_category=risk_category,
+            community_id=community_id,
+            dataset_class=dataset_class,
+            limit=limit,
+            offset=offset,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@app.get("/elliptic/wallets/{address}")
+def elliptic_wallet_detail(address: str, max_neighbors: int = Query(80, ge=10, le=200)):
+    """Full wallet investigation: ML score, risk tier, tree-path explanations, community, and 1-hop graph."""
+    clean_addr = address.strip()
+    if not clean_addr:
+        raise HTTPException(status_code=400, detail="Wallet address must not be empty.")
+    try:
+        result = investigate_wallet(clean_addr, max_neighbors=max_neighbors)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    if result is None:
+        raise HTTPException(status_code=404, detail=f"Wallet '{clean_addr}' not found in Elliptic++ dataset.")
+    return result
+
+
+@app.get("/elliptic/communities")
+def elliptic_communities(
+    risk_tier: Optional[Literal["HIGH", "MEDIUM", "LOW"]] = None,
+    min_size: int = Query(3, ge=1),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+):
+    """List detected Louvain wallet communities sorted by illicit wallet count."""
+    try:
+        return list_communities(risk_tier=risk_tier, min_size=min_size, limit=limit, offset=offset)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@app.get("/elliptic/communities/{community_id}")
+def elliptic_community_detail(community_id: int, max_nodes: int = Query(100, ge=10, le=250)):
+    """Community summary, top member wallets, and internal edges."""
+    try:
+        detail = get_community_detail(community_id, max_nodes=max_nodes)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    if detail is None:
+        raise HTTPException(status_code=404, detail=f"Community {community_id} not found.")
+    return detail
+
+
+@app.get("/elliptic/network")
+def elliptic_network(
+    address: Optional[str] = None,
+    community_id: Optional[int] = None,
+    risk_category: Optional[Literal["HIGH", "MEDIUM", "LOW"]] = None,
+    max_nodes: int = Query(80, ge=10, le=200),
+):
+    """Graph nodes and edges for interactive Network Explorer."""
+    try:
+        return get_network_subgraph(
+            address=address.strip() if address else None,
+            community_id=community_id,
+            risk_category=risk_category,
+            max_nodes=max_nodes,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@app.get("/elliptic/model-analytics")
+def elliptic_model_analytics():
+    """Ablation study, leakage-safe temporal validation, temporal distribution, and feature importances."""
+    return get_model_analytics()
